@@ -15,6 +15,7 @@ console.log("Zen Unfuck Tab: Script loaded.");
     window.zenUnfuckTab = {
         _zenEmptySpace: null,
         _zenWorkspaceBtn: null,
+        _zenNewBtn: null,
         _globalTimeout: null,
         init: function () {
             console.log("Zen Unfuck Tab: Initializing...");
@@ -28,8 +29,10 @@ console.log("Zen Unfuck Tab: Script loaded.");
                 this._globalTimeout = null;
             }
             // Remove event listeners or observers if any
-            if (this._zenEmptySpace) {
-                this._zenEmptySpace.removeEventListener('dblclick', this.triggerNewTab);
+            if (Array.isArray(this._zenEmptySpace)) {
+                this._zenEmptySpace.forEach((el) => {
+                    el.removeEventListener('dblclick', this.triggerNewTab);
+                });
             }
             if (this._zenWorkspaceBtn) {
                 this._zenWorkspaceBtn.removeEventListener('dblclick', this.handleWorkspaceClick);
@@ -39,10 +42,10 @@ console.log("Zen Unfuck Tab: Script loaded.");
         },
         hookUntilReady: function () {
             // Logic to hook into Zen Browser's tab system if needed
-            this._zenEmptySpace = document.querySelector('.zen-workspace-empty-space');
+            this._zenEmptySpace = document.querySelectorAll('.zen-workspace-empty-space');
             this._zenWorkspaceBtn = document.querySelector('#zen-workspaces-button');
 
-            if (this._zenEmptySpace && this._zenWorkspaceBtn) {
+            if (this._zenEmptySpace?.length > 0 && this._zenWorkspaceBtn) {
                 this.hookSpace();
                 console.log("Zen Unfuck Tab: Successfully hooked into Zen Browser's tab system.");
                 return;
@@ -54,19 +57,29 @@ console.log("Zen Unfuck Tab: Script loaded.");
             }, 100);
         },
         hookSpace: function () {
-            this._zenEmptySpace.addEventListener('dblclick', this.triggerNewTab);
+            console.log("Zen Unfuck Tab: Setting up event listeners.");
+            console.log(this._zenEmptySpace, this._zenWorkspaceBtn);
+            this._zenEmptySpace.forEach((el) => {
+                console.log(el);
+                el.addEventListener('dblclick', this.triggerNewTab);
+            })
             this._zenWorkspaceBtn.addEventListener('dblclick', this.handleWorkspaceClick);
         },
-        triggerNewTab: function(event) {
+        triggerNewTab: function (event) {
             BrowserCommands.openTab({ event });
         },
         handleWorkspaceClick: function (event) {
             // Make sure the current target is the area itself, not a child element
-            if (event.target !== this._zenEmptySpace) return;
+            const targetId = event.target?.id;
+            const targetTagName = event.target?.tagName?.toLowerCase();
 
-            this.triggerNewTab(event);
+            if (targetId !== 'zen-workspaces-button' && targetTagName !== 'zen-workspace-icons') {
+                return;
+            }
+
+            BrowserCommands.openTab({ event });
         },
-    }
+    };
 
     // --- Robust Initialization Logic ---
     function addStartupObserver() {
