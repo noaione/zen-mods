@@ -1,3 +1,5 @@
+console.log("Zen Unfuck Tab: Script loaded.");
+
 (() => {
     //! Stop multiple execution
     if (window.zenUnfuckTab) {
@@ -13,23 +15,18 @@
     window.zenUnfuckTab = {
         _zenEmptySpace: null,
         _zenWorkspaceBtn: null,
+        _globalTimeout: null,
         init: function () {
-            // Your initialization code here
-            this._zenEmptySpace = document.querySelector('.zen-workspace-empty-space');
-            this._zenWorkspaceBtn = document.querySelector('#zen-workspaces-button');
-
-            this.triggerNewTab = this.triggerNewTab.bind(this);
-            this.handleWorkspaceClick = this.handleWorkspaceClick.bind(this);
-
-            if (this._zenEmptySpace) {
-                this._zenEmptySpace.addEventListener('dblclick', this.triggerNewTab);
-            }
-            if (this._zenWorkspaceBtn) {
-                this._zenWorkspaceBtn.addEventListener('dblclick', this.handleWorkspaceClick);
-            }
+            console.log("Zen Unfuck Tab: Initializing...");
+            this.hookUntilReady();
         },
         destroy: function() {
             // Cleanup code here
+            console.log("Zen Unfuck Tab: Destroying and cleaning up...");
+            if (this._globalTimeout) {
+                clearTimeout(this._globalTimeout);
+                this._globalTimeout = null;
+            }
             // Remove event listeners or observers if any
             if (this._zenEmptySpace) {
                 this._zenEmptySpace.removeEventListener('dblclick', this.triggerNewTab);
@@ -39,6 +36,26 @@
             }
             this._zenEmptySpace = null;
             this._zenWorkspaceBtn = null;
+        },
+        hookUntilReady: function () {
+            // Logic to hook into Zen Browser's tab system if needed
+            this._zenEmptySpace = document.querySelector('.zen-workspace-empty-space');
+            this._zenWorkspaceBtn = document.querySelector('#zen-workspaces-button');
+
+            if (this._zenEmptySpace && this._zenWorkspaceBtn) {
+                this.hookSpace();
+                console.log("Zen Unfuck Tab: Successfully hooked into Zen Browser's tab system.");
+                return;
+            }
+
+            // Retry after a delay if elements are not found
+            this._globalTimeout = setTimeout(() => {
+                this.hookUntilReady();
+            }, 100);
+        },
+        hookSpace: function () {
+            this._zenEmptySpace.addEventListener('dblclick', this.triggerNewTab);
+            this._zenWorkspaceBtn.addEventListener('dblclick', this.handleWorkspaceClick);
         },
         triggerNewTab: function(event) {
             BrowserCommands.openTab({ event });
