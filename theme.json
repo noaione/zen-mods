@@ -1,0 +1,19 @@
+{
+    "id": "noaione-unfuck-tab-management",
+    "name": "Unfuck Tab Management",
+    "description": "A userscript to improve tab experience in Zen Browser because the developer keep breaking Firefox built-in features.",
+    "homepage": "https://github.com/noaione/zen-tab-mods",
+    "js": true,
+    "readme": "https://raw.githubusercontent.com/Darsh-A/Tab-Rename_Zen-Browser/refs/heads/main/README.md",
+    "author": "noaione",
+    "version": "0.1.0",
+    "tags": [
+        "sine",
+        "fx-autoconfig",
+        "tab",
+        "tabs"
+    ],
+    "createdAt": "2025-09-06",
+    "updatedAt": "2025-09-06",
+    "fork": ["zen"]
+}

@@ -1,0 +1,114 @@
+(() => {
+    //! Stop multiple execution
+    if (window.zenUnfuckTab) {
+        console.warn("zenUnfuckTab: Attempted to initialize more than once. Aborting duplicate initialization.");
+        try {
+            window.zenUnfuckTab.destroy();
+        } catch (e) {
+            console.error("zenUnfuckTab: Error during destroy of previous instance:", e);
+        }
+    }
+
+
+    window.zenUnfuckTab = {
+        _zenEmptySpace: null,
+        _zenWorkspaceBtn: null,
+        init: function () {
+            // Your initialization code here
+            this._zenEmptySpace = document.querySelector('.zen-workspace-empty-space');
+            this._zenWorkspaceBtn = document.querySelector('#zen-workspaces-button');
+
+            this.triggerNewTab = this.triggerNewTab.bind(this);
+            this.handleWorkspaceClick = this.handleWorkspaceClick.bind(this);
+
+            if (this._zenEmptySpace) {
+                this._zenEmptySpace.addEventListener('dblclick', this.triggerNewTab);
+            }
+            if (this._zenWorkspaceBtn) {
+                this._zenWorkspaceBtn.addEventListener('dblclick', this.handleWorkspaceClick);
+            }
+        },
+        destroy: function() {
+            // Cleanup code here
+            // Remove event listeners or observers if any
+            if (this._zenEmptySpace) {
+                this._zenEmptySpace.removeEventListener('dblclick', this.triggerNewTab);
+            }
+            if (this._zenWorkspaceBtn) {
+                this._zenWorkspaceBtn.removeEventListener('dblclick', this.handleWorkspaceClick);
+            }
+            this._zenEmptySpace = null;
+            this._zenWorkspaceBtn = null;
+        },
+        triggerNewTab: function(event) {
+            BrowserCommands.openTab({ event });
+        },
+        handleWorkspaceClick: function (event) {
+            // Make sure the current target is the area itself, not a child element
+            if (event.target !== this._zenEmptySpace) return;
+
+            this.triggerNewTab(event);
+        },
+    }
+
+    // --- Robust Initialization Logic ---
+    function addStartupObserver() {
+        try {
+            if (typeof Services === 'undefined' || !Services.obs) {
+                console.error("Zen Unfuck Tab: Services.obs is not available! Cannot guarantee proper initialization timing.");
+                // Fallback: Try initializing after a short delay, might work in some environments
+                setTimeout(safelyCallInit, 1000);
+                return;
+            }
+            let delayedListener = (subject, topic) => {
+                if (topic === "delayed-startup-finished" && subject === window) {
+                    Services.obs.removeObserver(delayedListener, "delayed-startup-finished");
+                    safelyCallInit(); // Initialize after startup is complete
+                }
+            };
+            Services.obs.addObserver(delayedListener, "delayed-startup-finished");
+        } catch (e) {
+            console.error("Zen Unfuck Tab: Error setting up 'delayed-startup-finished' observer:", e);
+             // Fallback: Try initializing after a delay
+            setTimeout(safelyCallInit, 1000);
+        }
+    }
+
+    function safelyCallInit() {
+        try {
+            if (window.zenUnfuckTab && typeof window.zenUnfuckTab.init === 'function') {
+                window.zenUnfuckTab.init();
+            } else {
+                console.error("Zen Unfuck Tab: zenUnfuckTab or its init function is not defined.");
+            }
+        } catch (e) {
+            console.error("Zen Unfuck Tab: Error *during* execution of zenUnfuckTab.init():", e);
+        }
+    }
+
+    // Determine the best time to initialize
+    try {
+        // Prefer SessionStore's promise if available (common in modern Firefox userChromeJS contexts)
+        if (typeof SessionStore !== 'undefined' && SessionStore.promiseInitialized?.then) {
+            SessionStore.promiseInitialized.then(() => {
+                // Use a minimal timeout to ensure the event loop turn completes after promise resolution
+                setTimeout(safelyCallInit, 50);
+            }).catch(e => {
+                console.error("Zen Unfuck Tab: Error waiting for SessionStore promise. Falling back to observer.", e);
+                addStartupObserver();
+            });
+        }
+        // Fallback check for older methods or different environments
+        else if (typeof gBrowserInit !== 'undefined' && gBrowserInit.delayedStartupFinished) {
+            setTimeout(safelyCallInit, 50); // Short delay might still be prudent
+        }
+        // If neither indicator is available or ready, use the observer
+        else {
+            addStartupObserver();
+        }
+    } catch (e) {
+        console.error("Zen Unfuck Tab: Error during initial startup check. Falling back to observer.", e);
+        addStartupObserver(); // Ensure observer is added if checks fail
+    }
+    // --- End of Robust Initialization Logic ---
+})();
